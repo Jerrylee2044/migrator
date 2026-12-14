@@ -3,6 +3,8 @@
 本地 Web 版目录迁移工具：浏览器里连 SSH，填源/目标目录，完成
 **检查 → 全量 → 增量 → 校验 → 切换 → 回滚**，实时看进度与日志。
 
+详细架构与设计见 [开发设计方案.md](开发设计方案.md)。
+
 ## 环境要求
 
 - 本机：Python 3.9+（Linux / macOS / Windows）
@@ -103,7 +105,7 @@ migrator/
 ├── static/index.html   # 单页前端
 ├── run.sh              # 启动脚本
 ├── requirements.txt
-├── DESIGN.md           # 设计方案
+├── 开发设计方案.md      # 架构、流程、登录模式与限制
 └── mockup/             # 可交互原型（HTML）
 ```
 
