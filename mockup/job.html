@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>迁移控制台 · 添加任务对</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mask{position:absolute;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center}
+.modal{width:760px;background:#fff;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.35);border:1px solid var(--bd)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.mh h3{margin:0;font-size:15px;font-weight:650}
+.mh .x{margin-left:auto;color:var(--mu);font-size:16px}
+.mb{padding:16px 18px}
+.field{margin-bottom:15px}
+.field > label{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1}
+.probe{margin-top:8px;padding:9px 11px;border:1px dashed var(--bd);border-radius:8px;background:#fafbfc}
+.probe .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.probe .line{font-size:11.5px;color:var(--mu);margin-top:6px}
+.probe .line b{color:#7d4e00}
+.ok{border-color:#a7e3b5;background:#f3fbf5}
+.ok .line{color:#2c6b3e}
+.adv{margin-top:4px;font-size:11.5px;color:var(--pri);cursor:pointer}
+.notice{margin:6px 0 0;font-size:11.5px;color:var(--mu)}
+.mf{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--bd);background:#fafbfc}
+.mf .hint{font-size:11.5px;color:var(--mu);margin-right:auto}
+.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
+</style></head><body>
+<iframe src="main.html"></iframe>
+<div class="mask">
+  <div class="modal">
+    <div class="mh"><h3>添加任务对</h3><span class="chip info">目录自动探测挂载信息</span><span class="x">×</span></div>
+    <div class="mb">
+      <div class="field">
+        <label>名称</label>
+        <input type="text" value="backup">
+      </div>
+
+      <div class="field">
+        <label>源目录</label>
+        <div class="inrow"><input type="text" class="mono" value="/app_backup/backup"><button class="btn">探测</button></div>
+        <div class="probe">
+          <div class="chips">
+            <span class="chip info">设备 vg_data_app_backup-lv_app_backup</span>
+            <span class="chip info">xfs</span>
+            <span class="chip warn">属于挂载点 /app_backup</span>
+          </div>
+          <div class="line">该目录<strong>不是挂载点</strong>，切换将按挂载点 <span class="mono">/app_backup</span> 执行；
+            同一挂载点下的任务对会自动合并处理。</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>目标目录</label>
+        <div class="inrow"><input type="text" class="mono" value="/mnt/app_backup/backup"><button class="btn">探测</button></div>
+        <div class="probe ok">
+          <div class="chips">
+            <span class="chip info">设备 vg_data_app_backup_hw-lv_app_backup_hw</span>
+            <span class="chip info">xfs</span>
+            <span class="chip ok">属于挂载点 /mnt/app_backup</span>
+            <span class="chip ok">可用 25G</span>
+          </div>
+          <div class="line">源与目标设备不同，可切换；切换后目标设备将挂到 <span class="mono">/app_backup</span>。</div>
+        </div>
+      </div>
+
+      <div class="adv">高级：手动覆盖探测到的设备 ▸</div>
+      <div class="notice">探测在保存时和每次执行前都会重新进行，避免挂载被改动后按旧信息操作。</div>
+    </div>
+    <div class="mf">
+      <span class="hint">保存后可立即执行“检查”查看差异与容量</span>
+      <button class="btn">取消</button>
+      <button class="btn primary">保存并检查</button>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,176 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>迁移控制台 · 主界面</title><link rel="stylesheet" href="style.css">
+<style>
+body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{height:52px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;
+  padding:0 16px;gap:14px;flex:0 0 auto}
+.mark{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#1f6feb,#388bfd);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+.brand{font-weight:650;font-size:14px;letter-spacing:.3px}
+.host{margin-left:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.spacer{flex:1}
+.body{flex:1;display:flex;min-height:0}
+.side{width:296px;flex:0 0 auto;border-right:1px solid var(--bd);background:#fbfcfd;display:flex;flex-direction:column}
+.side h3{font-size:11px;letter-spacing:.08em;color:var(--mu);margin:14px 14px 8px;font-weight:600}
+.jobs{padding:0 8px;overflow:auto}
+.job{border:1px solid transparent;border-radius:8px;padding:9px 10px;margin:2px 0;cursor:pointer}
+.job:hover{background:#f0f3f6}
+.job.on{background:#fff;border-color:var(--bd);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.job .n{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:12.5px}
+.job .p{font-size:11px;color:var(--mu);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .add{margin:10px 12px 14px}
+.main{flex:1;min-width:0;overflow:auto;padding:16px 18px 22px}
+.head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.head h2{margin:0 0 4px;font-size:16px;font-weight:650}
+.paths{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--mu)}
+.path{padding:2px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{padding:11px 13px}
+.stat .k{font-size:11px;color:var(--mu)}
+.stat .v{font-size:19px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:11px;font-weight:500;color:var(--mu);margin-left:4px}
+.prog{padding:13px 15px;margin-bottom:14px}
+.prog .topline{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+.prog .pct{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog .meta{margin-left:auto;font-size:12px;color:var(--mu);display:flex;gap:14px}
+.prog .sub{margin-top:10px;font-size:11.5px;color:var(--mu);display:flex;gap:16px}
+.logs{background:var(--log-bg);border-radius:10px;border:1px solid #30363d;overflow:hidden}
+.logs .h{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #21262d;
+  color:#8b949e;font-size:11.5px}
+.logs .h .s{width:8px;height:8px;border-radius:50%;background:#3fb950}
+.logs pre{margin:0;padding:12px 14px 16px;color:var(--log-tx);font-size:11.5px;line-height:1.65;
+  font-family:"JetBrains Mono",Consolas,monospace;white-space:pre-wrap;height:218px;overflow:hidden}
+.logs .t{color:#8b949e}.logs .i{color:#79c0ff}.logs .ok{color:#3fb950}.logs .w{color:#d29922}
+.footbar{height:26px;border-top:1px solid var(--bd);background:#fff;display:flex;align-items:center;
+  padding:0 14px;font-size:10.5px;color:var(--mu);gap:16px;flex:0 0 auto}
+</style></head><body>
+<div class="top">
+  <div class="mark">⇄</div><div class="brand">迁移控制台</div>
+  <div class="host"><span class="chip ok"><span class="dot"></span>已连接</span>
+    root@migrator.example.com:255 · app-server · RHEL 8.6</div>
+  <div class="spacer"></div>
+  <span class="chip info">rsync 3.1.3</span>
+  <button class="btn ghost">断开</button>
+</div>
+
+<div class="body">
+  <aside class="side">
+    <h3>任务对 · 4</h3>
+    <div class="jobs">
+      <div class="job on">
+        <div class="n">app_data <span class="chip warn" style="height:19px">同步中 72%</span></div>
+        <div class="p">/app_data → /mnt/app_data</div>
+      </div>
+      <div class="job">
+        <div class="n">app_backup <span class="chip ok" style="height:19px">一致</span></div>
+        <div class="p">/app_backup → /mnt/app_backup</div>
+      </div>
+      <div class="job">
+        <div class="n">app_db <span class="chip warn" style="height:19px">多余 2</span></div>
+        <div class="p">/app_db → /mnt/app_db</div>
+      </div>
+      <div class="job">
+        <div class="n">som <span class="chip ok" style="height:19px">一致</span></div>
+        <div class="p">/som → /mnt/som</div>
+      </div>
+    </div>
+    <button class="btn add">＋ 添加任务对</button>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h2>app_data</h2>
+        <div class="paths"><span class="path mono">/app_data/</span>→
+          <span class="path mono">/mnt/app_data/</span>
+          <span class="chip info">源 LV …_edr</span><span class="chip info">目标 LV …_edr_hw</span></div>
+      </div>
+      <div class="acts">
+        <button class="btn">检查</button>
+        <button class="btn">全量</button>
+        <button class="btn primary">增量</button>
+        <button class="btn">增量+删除</button>
+        <button class="btn">校验</button>
+        <button class="btn">切换</button>
+        <button class="btn">回滚</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><div class="k">源文件</div><div class="v">12,002</div></div>
+      <div class="card stat"><div class="k">目标文件</div><div class="v">10,431</div></div>
+      <div class="card stat"><div class="k">目标落后</div><div class="v" style="color:var(--warn)">1,571</div></div>
+      <div class="card stat"><div class="k">目标多余</div><div class="v" style="color:var(--ok)">0</div></div>
+      <div class="card stat"><div class="k">源大小</div><div class="v">18.19<small>GiB</small></div></div>
+    </div>
+
+    <div class="card prog">
+      <div class="topline">
+        <span class="pct">72%</span>
+        <span class="muted">已传 12.3 GiB / 17.1 GiB</span>
+        <span class="meta"><span>速度 168 MB/s</span><span>用时 00:01:32</span><span>剩余 00:00:36</span></span>
+      </div>
+      <div class="bar"><i style="width:72%"></i></div>
+      <div class="sub"><span>任务 1-edr</span><span>文件 8,644 / 12,002</span><span>当前 big.bak 12.3 GiB</span></div>
+    </div>
+
+    <div class="logs">
+      <div class="h"><span class="s"></span>运行日志 · incr-20261211-180211<a style="margin-left:auto;color:#8b949e">打开完整日志</a></div>
+      <pre><span class="t">[18:02:11]</span> <span class="i">[INFO]</span> 任务 app_data · 增量同步（不删除目标端文件）
+<span class="t">[18:02:11]</span> <span class="i">[INFO]</span> 前置检查：源 LV ✓ 目标 LV ✓ 容量 ✓ 写入方 ✓
+<span class="t">[18:02:12]</span> <span class="i">[INFO]</span> rsync 启动 /app_data/ → /mnt/app_data/
+<span class="t">[18:02:14]</span>   3,221,225,472  18%  171.2MB/s  0:01:12
+<span class="t">[18:02:31]</span>   6,013,845,504  35%  169.4MB/s  0:01:05
+<span class="t">[18:02:49]</span>   9,117,745,152  53%  168.1MB/s  0:00:52
+<span class="t">[18:03:02]</span>  11,219,745,152  65%  166.9MB/s  0:00:44
+<span class="t">[18:03:08]</span>  12,300,000,000  72%  168.0MB/s  0:00:36   ← 当前
+<span class="t">[18:03:08]</span> <span class="i">[INFO]</span> 源端仍有写入时，结束后可能出现少量“落后”，属正常
+</pre>
+    </div>
+
+    <div class="card" style="margin-top:14px;overflow:hidden">
+      <div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)">
+        <div style="font-weight:650;font-size:12.5px">最近运行</div>
+        <a style="margin-left:auto;font-size:11.5px;color:var(--pri)">全部记录</a>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <tr style="color:var(--mu);text-align:left">
+          <th style="font-weight:500;padding:7px 14px;border-bottom:1px solid var(--bd)">时间</th>
+          <th style="font-weight:500;padding:7px 10px;border-bottom:1px solid var(--bd)">任务</th>
+          <th style="font-weight:500;padding:7px 10px;border-bottom:1px solid var(--bd)">动作</th>
+          <th style="font-weight:500;padding:7px 10px;border-bottom:1px solid var(--bd)">结果</th>
+          <th style="font-weight:500;padding:7px 10px;border-bottom:1px solid var(--bd)">耗时</th>
+          <th style="font-weight:500;padding:7px 14px;border-bottom:1px solid var(--bd)">落后 / 多余</th>
+        </tr>
+        <tr><td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">18:02</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">app_data</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">增量</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4"><span class="chip warn" style="height:18px">运行中</span></td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">00:01:32</td>
+          <td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">1,571 / 0</td></tr>
+        <tr><td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">17:41</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">app_db</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">校验</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4"><span class="chip ok" style="height:18px">完成</span></td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">00:00:04</td>
+          <td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">0 / 2</td></tr>
+        <tr><td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">17:20</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">som</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">全量</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4"><span class="chip ok" style="height:18px">完成</span></td>
+          <td style="padding:7px 10px;border-bottom:1px solid #eef1f4">00:01:23</td>
+          <td style="padding:7px 14px;border-bottom:1px solid #eef1f4" class="mono">0 / 0</td></tr>
+        <tr><td style="padding:7px 14px" class="mono">16:58</td>
+          <td style="padding:7px 10px">app_backup</td>
+          <td style="padding:7px 10px">增量+删除</td>
+          <td style="padding:7px 10px"><span class="chip ok" style="height:18px">完成</span></td>
+          <td style="padding:7px 10px">00:00:12</td>
+          <td style="padding:7px 14px" class="mono">0 / 0（删 1）</td></tr>
+      </table>
+    </div>
+  </main>
+</div>
+<div class="footbar"><span>日志：~/.migrator/logs/20261211-180211/1-edr.log</span><span>任务 incr-20261211-180211</span>
+  <span style="margin-left:auto">v0.1 原型</span></div>
+</body></html>

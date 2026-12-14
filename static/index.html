@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>迁移控制台</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f6f8fa;--card:#fff;--bd:#d0d7de;--tx:#1f2328;--mu:#656d76;
+  --pri:#1f6feb;--pri-soft:#ddf4ff;--ok:#1a7f37;--ok-soft:#dafbe1;
+  --warn:#9a6700;--warn-soft:#fff8c5;--err:#cf222e;--err-soft:#ffebe9;
+  --log-bg:#0d1117;--log-tx:#c9d1d9;
+  --shadow:0 1px 3px rgba(31,35,40,.08),0 8px 24px rgba(31,35,40,.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.55 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",Consolas,monospace}
+.muted{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--bd);background:#f6f8fa;border-radius:7px;color:var(--tx);cursor:pointer;font-size:12.5px;white-space:nowrap}
+.btn:hover{background:#eef1f4}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.danger{background:var(--err);border-color:var(--err);color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.err{background:var(--err-soft);color:var(--err)}
+.chip.info{background:var(--pri-soft);color:var(--pri)}
+.chip.grey{background:#eef1f4;color:var(--mu)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.bar{height:8px;background:#eaeef2;border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1f6feb,#388bfd);width:0;transition:width .25s}
+.bar.ok>i{background:linear-gradient(90deg,#1a7f37,#2da44e)}
+input[type=text],input[type=password],input[type=number],select{width:100%;height:34px;padding:0 10px;border:1px solid var(--bd);border-radius:7px;background:#fff;color:var(--tx);font-size:13px;outline:none}
+select{cursor:pointer}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(31,111,235,.15)}
+label.f{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
+[hidden]{display:none!important}
+
+/* connect */
+#connectView{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.cwrap{width:440px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:20px;justify-content:center}
+.mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#1f6feb,#388bfd);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.brand h1{font-size:17px;margin:0;font-weight:650}
+.brand p{margin:2px 0 0;font-size:11.5px;color:var(--mu)}
+.box{padding:22px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.field{margin-bottom:14px}
+.actions{display:flex;align-items:center;justify-content:space-between}
+.hint{font-size:11.5px;color:var(--mu)}
+.result{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--ok-soft);border:1px solid #a7e3b5;font-size:12.5px}
+.result.err{background:var(--err-soft);border-color:#ffb3ad;color:var(--err)}
+.result b{color:var(--ok)}
+.result .mono{font-size:11.5px;color:#3b5b45;margin-top:2px}
+
+/* app */
+#appView{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{height:52px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 16px;gap:14px;flex:0 0 auto}
+.top .brand{margin:0;gap:8px}
+.top .mark{width:26px;height:26px;border-radius:7px;font-size:13px}
+.top .brand h1{font-size:14px}
+.host{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.spacer{flex:1}
+.body{flex:1;display:flex;min-height:0}
+.side{width:300px;flex:0 0 auto;border-right:1px solid var(--bd);background:#fbfcfd;display:flex;flex-direction:column;min-height:0}
+.side h3{font-size:11px;letter-spacing:.08em;color:var(--mu);margin:14px 14px 8px;font-weight:600}
+.jobs{padding:0 8px;overflow:auto;flex:1}
+.job{border:1px solid transparent;border-radius:8px;padding:9px 10px;margin:2px 0;cursor:pointer}
+.job:hover{background:#f0f3f6}
+.job.on{background:#fff;border-color:var(--bd);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.job .n{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:12.5px;gap:8px}
+.job .p{font-size:11px;color:var(--mu);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .d{font-size:10.5px;color:#8c959f;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .add{margin:10px 12px 14px}
+.main{flex:1;min-width:0;overflow:auto;padding:16px 18px 22px}
+.head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.head h2{margin:0 0 4px;font-size:16px;font-weight:650}
+.paths{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--mu);flex-wrap:wrap}
+.path{padding:2px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;font-family:Consolas,monospace}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
+.cap{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:#f6f8fa;font-size:12px}
+.cap.ok{background:#f3fbf5;border-color:#a7e3b5}
+.cap.bad{background:var(--err-soft);border-color:#ffb3ad;color:var(--err)}
+.stat{padding:11px 13px}
+.stat .k{font-size:11px;color:var(--mu)}
+.stat .v{font-size:19px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:11px;font-weight:500;color:var(--mu);margin-left:4px}
+.prog{padding:13px 15px;margin-bottom:14px}
+.prog .topline{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+.prog .pct{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog .meta{margin-left:auto;font-size:12px;color:var(--mu);display:flex;gap:14px}
+.prog .sub{margin-top:10px;font-size:11.5px;color:var(--mu);display:flex;gap:16px}
+.logs{background:var(--log-bg);border-radius:10px;border:1px solid #30363d;overflow:hidden;margin-bottom:14px}
+.logs .h{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #21262d;color:#8b949e;font-size:11.5px}
+.logs .h .s{width:8px;height:8px;border-radius:50%;background:#3fb950}
+.logs pre{margin:0;padding:12px 14px 16px;color:var(--log-tx);font-size:11.5px;line-height:1.65;font-family:Consolas,monospace;white-space:pre-wrap;height:250px;overflow:auto}
+.logs .t{color:#8b949e}.logs .i{color:#79c0ff}.logs .ok{color:#3fb950}.logs .w{color:#d29922}.logs .e{color:#ff7b72}
+table.hist{width:100%;border-collapse:collapse;font-size:12px}
+table.hist th{color:var(--mu);font-weight:500;text-align:left;padding:7px 10px;border-bottom:1px solid var(--bd)}
+table.hist td{padding:7px 10px;border-bottom:1px solid #eef1f4}
+.footbar{height:26px;border-top:1px solid var(--bd);background:#fff;display:flex;align-items:center;padding:0 14px;font-size:10.5px;color:var(--mu);gap:16px;flex:0 0 auto}
+
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{width:760px;max-height:88vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.35);border:1px solid var(--bd)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.mh h3{margin:0;font-size:15px;font-weight:650}
+.mh .x{margin-left:auto;color:var(--mu);font-size:18px;cursor:pointer}
+.mb{padding:16px 18px}
+.mf{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--bd);background:#fafbfc}
+.mf .hint{font-size:11.5px;color:var(--mu);margin-right:auto}
+.probe{margin-top:8px;padding:9px 11px;border:1px dashed var(--bd);border-radius:8px;background:#fafbfc}
+.probe .chips{display:flex;gap:6px;flex-wrap:wrap}
+.probe .line{font-size:11.5px;color:var(--mu);margin-top:6px}
+.probe.ok{border-color:#a7e3b5;background:#f3fbf5}
+.warn{margin:14px 0;padding:10px 12px;border-radius:8px;background:var(--warn-soft);border:1px solid #eac54f;font-size:12px;color:#6b5200}
+.warn b{color:#7d4e00}
+pre.diff{margin:0;background:var(--log-bg);color:#c9d1d9;border-radius:8px;padding:10px 12px;font:11px/1.6 Consolas,monospace;overflow:auto}
+pre.diff .m{color:#ff7b72}pre.diff .p{color:#3fb950}pre.diff .h{color:#8b949e}
+.del{background:#fff;border:1px solid var(--bd);border-radius:8px;max-height:120px;overflow:auto;padding:8px 12px;font:11px/1.7 Consolas,monospace;color:#7a2e2e}
+table.pre{width:100%;border-collapse:collapse;font-size:12px}
+table.pre th,table.pre td{border:1px solid var(--bd);padding:7px 9px;text-align:left}
+table.pre th{background:#f2f6fa;font-weight:600}
+table.pre td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sec{font-size:12px;font-weight:650;margin:16px 0 7px}
+.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:#1f2328;color:#fff;padding:10px 14px;border-radius:8px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:360px}
+.toast.ok{background:#1a7f37}.toast.err{background:#cf222e}
+.q{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}
+.q input{width:auto;height:auto}
+</style>
+</head>
+<body>
+
+<!-- 连接页 -->
+<div id="connectView">
+  <div class="cwrap">
+    <div class="brand"><div class="mark">⇄</div>
+      <div><h1>迁移控制台</h1><p>RSYNC 目录迁移 · 增量同步 · 切换与回滚</p></div></div>
+    <div class="card box">
+      <div class="row">
+        <div class="field" style="flex:2.2"><label class="f">主机</label><input type="text" id="cHost" placeholder="192.168.1.10 或 host.example.com"></div>
+        <div class="field" style="flex:.8"><label class="f">端口</label><input type="text" id="cPort" value="22"></div>
+      </div>
+      <div class="field"><label class="f">登录方式</label>
+        <select id="cMode">
+          <option value="root">root 管理员登录</option>
+          <option value="su">非 root 用户登录（su 切换到 root）</option>
+        </select></div>
+      <div class="field"><label class="f">用户名</label><input type="text" id="cUser" value="root"></div>
+      <div class="field"><label class="f">SSH 密码</label><input type="password" id="cPass" placeholder="仅保存在本机内存"></div>
+      <div class="field" id="rootPassField" hidden><label class="f">root 密码（su 切换用）</label><input type="password" id="cRootPass" placeholder="仅保存在本机内存">
+        <div class="hint" style="margin-top:6px">密码不写入配置文件与日志；首次连接会记录主机指纹。</div></div>
+      <div class="actions">
+        <span class="hint">本地运行 · 仅 127.0.0.1 可访问</span>
+        <button class="btn primary" id="btnConnect" style="height:34px;padding:0 18px">测试连接</button>
+      </div>
+      <div id="cResult" class="result" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="appView" hidden>
+  <div class="top">
+    <div class="brand"><div class="mark">⇄</div><h1>迁移控制台</h1></div>
+    <div class="host"><span class="chip ok"><span class="dot"></span>已连接</span>
+      <span id="hostText">—</span></div>
+    <div class="spacer"></div>
+    <span class="chip info" id="rsyncVer">rsync —</span>
+    <button class="btn ghost" id="btnDisconnect">断开</button>
+  </div>
+
+  <div class="body">
+    <aside class="side">
+      <h3 id="jobCount">任务对</h3>
+      <div class="jobs" id="jobList"></div>
+      <button class="btn add" id="btnAddJob">＋ 添加任务对</button>
+    </aside>
+
+    <main class="main" id="mainPanel">
+      <div id="recoverBanner" class="cap bad" hidden></div>
+      <div id="emptyHint" class="card" style="padding:28px;text-align:center;color:var(--mu)">
+        先在左侧添加任务对：填写源目录与目标目录，工具会自动探测挂载信息。
+      </div>
+
+      <div id="jobPanel" hidden>
+        <div class="head">
+          <div>
+            <h2 id="jName">—</h2>
+            <div class="paths">
+              <span class="path" id="jSrc">—</span><span>→</span><span class="path" id="jDst">—</span>
+              <span class="chip info" id="jSrcDev" hidden></span>
+              <span class="chip info" id="jDstDev" hidden></span>
+              <span class="chip warn" id="jSwitchHint" hidden></span>
+            </div>
+          </div>
+          <div class="acts" id="actionBar">
+            <button class="btn" data-act="check">检查</button>
+            <button class="btn" data-act="full">全量</button>
+            <button class="btn primary" data-act="incr" title="增量同步并删除目标端多余文件，始终与源一致">增量（镜像）</button>
+            <button class="btn" data-act="verify">校验</button>
+            <button class="btn" data-act="cutover">切换</button>
+            <button class="btn" data-act="rollback">回滚</button>
+            <span class="chip warn" id="cutoverHint" hidden>已切换，仅可回滚</span>
+            <label class="q" title="勾选后加入队列，当前任务结束后自动开始"><input type="checkbox" id="qMode">排队</label>
+            <button class="btn danger" id="btnCancel" hidden>取消</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="card stat"><div class="k">源文件</div><div class="v" id="stSrcFiles">—</div></div>
+          <div class="card stat"><div class="k">目标文件</div><div class="v" id="stDstFiles">—</div></div>
+          <div class="card stat"><div class="k">目标落后</div><div class="v" id="stPending" style="color:var(--warn)">—</div></div>
+          <div class="card stat"><div class="k">目标多余</div><div class="v" id="stDeleting" style="color:var(--ok)">—</div></div>
+          <div class="card stat"><div class="k">源大小</div><div class="v" id="stSrcSize">—</div></div>
+          <div class="card stat"><div class="k">目标可用</div><div class="v" id="stAvail">—</div></div>
+        </div>
+        <div class="cap" id="capLine" hidden></div>
+
+        <div class="card prog">
+          <div class="topline"><span class="pct" id="pgPct">—</span>
+            <span class="muted" id="pgBytes"></span>
+            <span class="meta"><span id="pgSpeed"></span><span id="pgElapsed"></span></span></div>
+          <div class="bar" id="pgBar"><i></i></div>
+          <div class="sub"><span id="pgTask">空闲</span><span id="pgMsg"></span></div>
+        </div>
+
+        <div class="card" id="queueCard" hidden style="margin-bottom:14px;padding:10px 14px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <b style="font-size:12.5px">队列</b><span class="muted" id="queueHint" style="font-size:11.5px"></span>
+          </div>
+          <div id="queueList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+
+        <div class="logs">
+          <div class="h"><span class="s"></span><span id="logTitle">运行日志</span>
+            <a href="#" id="logOpen" style="margin-left:auto;color:#8b949e" hidden>下载日志</a></div>
+          <pre id="logBox"></pre>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)">
+            <div style="font-weight:650;font-size:12.5px" id="histTitle">最近运行</div></div>
+          <table class="hist"><thead><tr><th>时间</th><th>动作</th><th>结果</th><th>耗时</th><th>说明</th></tr></thead>
+            <tbody id="histBody"></tbody></table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="footbar"><span id="footLog">—</span><span id="footTask"></span>
+    <span style="margin-left:auto">v0.16</span></div>
+</div>
+
+<!-- 任务对弹窗 -->
+<div class="mask" id="jobModal" hidden>
+  <div class="modal">
+    <div class="mh"><h3 id="jobModalTitle">添加任务对</h3><span class="chip info">目录自动探测挂载信息</span><span class="x" data-close="jobModal">×</span></div>
+    <div class="mb">
+      <div class="field"><label class="f">名称</label><input type="text" id="mjName" placeholder="留空则取源目录名"></div>
+      <div class="field"><label class="f">源目录</label>
+        <div class="row"><div><input type="text" class="mono" id="mjSrc" placeholder="/app_data"></div>
+          <button class="btn" id="btnProbeSrc">探测</button></div>
+        <div class="probe" id="probeSrc" hidden><div class="chips"></div><div class="line"></div></div></div>
+      <div class="field"><label class="f">目标目录</label>
+        <div class="row"><div><input type="text" class="mono" id="mjDst" placeholder="/mnt/app_data"></div>
+          <button class="btn" id="btnProbeDst">探测</button></div>
+        <div class="probe" id="probeDst" hidden><div class="chips"></div><div class="line"></div></div></div>
+      <div class="hint">探测在保存时和每次执行前都会重新进行，避免挂载被改动后按旧信息操作。</div>
+    </div>
+    <div class="mf"><span class="hint">保存后可立即执行“检查”查看差异与容量</span>
+      <button class="btn" data-close="jobModal">取消</button>
+      <button class="btn primary" id="btnSaveJob">保存并检查</button></div>
+  </div>
+</div>
+
+<!-- 切换弹窗 -->
+<div class="mask" id="cutModal" hidden>
+  <div class="modal">
+    <div class="mh"><span class="chip warn">切换</span><h3 id="cutTitle">目录切换</h3><span class="x" data-close="cutModal">×</span></div>
+    <div class="mb">
+      <div class="sec">预检结果</div>
+      <table class="pre" id="cutPre"><thead><tr><th>项目</th><th>结果</th></tr></thead><tbody></tbody></table>
+      <div class="sec" id="cutDelTitle">目标端多余文件</div>
+      <div class="del" id="cutDel"></div>
+      <div class="sec">fstab 变更预览</div>
+      <pre class="diff" id="cutFstab"></pre>
+      <div class="warn" id="cutWarn"></div>
+      <div class="field" style="margin-top:8px">
+        <label class="f">第 1 步：输入 CUTOVER 确认切换</label>
+        <input type="text" id="cutConfirm" placeholder="CUTOVER" style="max-width:280px">
+      </div>
+      <div class="field" id="cutDelField" hidden>
+        <label class="f" id="cutDelLabel">第 2 步：输入 DELETE 确认删除</label>
+        <input type="text" id="cutDelete" placeholder="DELETE" style="max-width:280px">
+      </div>
+    </div>
+    <div class="mf"><span class="hint">最终同步后要求“落后 0、多余 0”才会卸载挂载</span>
+      <button class="btn" data-close="cutModal">取消</button>
+      <button class="btn danger" id="btnDoCutover" disabled>执行切换</button></div>
+  </div>
+</div>
+
+<!-- 回滚弹窗 -->
+<div class="mask" id="rbModal" hidden>
+  <div class="modal" style="width:560px">
+    <div class="mh"><span class="chip warn">回滚</span><h3>回滚到源端</h3><span class="x" data-close="rbModal">×</span></div>
+    <div class="mb">
+      <p class="muted" style="margin-top:0">将卸载当前挂载在源路径上的目标设备，把源设备挂回，并恢复 fstab 行。
+        切换期间写入目标端的新数据不会自动回灌源端。</p>
+      <label class="f">输入 ROLLBACK 确认</label>
+      <input type="text" id="rbConfirm" placeholder="ROLLBACK" style="max-width:280px">
+    </div>
+    <div class="mf"><span class="hint"></span><button class="btn" data-close="rbModal">取消</button>
+      <button class="btn danger" id="btnDoRollback" disabled>执行回滚</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let TOKEN = '', ES = null, STATE = {jobs: [], history: [], histories: {}};
+let SEL = null, CUR = null, CUR_START = 0, POLL = null, BUSY = false, CUTOVER = false, PREVIEW_TASK = null;
+
+const ACTION_LABELS = {check:'检查', full:'全量', incr:'增量（镜像）', incr_delete:'增量（镜像）', cutover_preview:'切换预检',
+  verify:'校验', cutover:'切换', rollback:'回滚'};
+function actionLabel(a){ return ACTION_LABELS[a] || a || ''; }
+
+function fmtBytes(n){
+  if(!n) return '0 B';
+  const u=['B','KiB','MiB','GiB','TiB']; let i=0,v=n;
+  while(v>=1024&&i<u.length-1){v/=1024;i++}
+  return v.toFixed(i?2:0)+' '+u[i];
+}
+function fmtNum(n){return (n||0).toLocaleString('en-US')}
+function toast(msg, kind){
+  const d=document.createElement('div'); d.className='toast '+(kind||''); d.textContent=msg;
+  $('#toasts').appendChild(d); setTimeout(()=>d.remove(), 4000);
+}
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{'Content-Type':'application/json','X-Token':TOKEN}, ...opts});
+  if(!r.ok){
+    let msg = await r.text();
+    try{ msg = JSON.parse(msg).detail || msg }catch(e){}
+    throw new Error(msg);
+  }
+  return r.headers.get('content-type')?.includes('json') ? r.json() : r.text();
+}
+function esc(s){ return (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
+
+// ---------------- 连接 ----------------
+async function boot(){
+  TOKEN = (await (await fetch('/api/bootstrap')).json()).token;
+  $('#btnConnect').onclick = doConnect;
+  $('#cMode').onchange = syncLoginMode; syncLoginMode();
+  $('#btnDisconnect').onclick = doDisconnect;
+  $('#btnAddJob').onclick = ()=>openJobModal();
+  $('#btnSaveJob').onclick = saveJob;
+  $('#btnProbeSrc').onclick = ()=>probeInto('#mjSrc','#probeSrc');
+  $('#btnProbeDst').onclick = ()=>probeInto('#mjDst','#probeDst');
+  $('#mjSrc').onblur = ()=>probeInto('#mjSrc','#probeSrc');
+  $('#mjDst').onblur = ()=>probeInto('#mjDst','#probeDst');
+  $$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).hidden=true);
+  $$('#actionBar [data-act]').forEach(b=>b.onclick=()=>onAction(b.dataset.act));
+  $('#btnCancel').onclick = cancelTask;
+  $('#btnDoCutover').onclick = doCutover;
+  $('#btnDoRollback').onclick = doRollback;
+  $('#cutConfirm').oninput = checkCutInputs;
+  $('#cutDelete').oninput = checkCutInputs;
+  $('#rbConfirm').oninput = ()=>{ $('#btnDoRollback').disabled = $('#rbConfirm').value.trim()!=='ROLLBACK'; };
+  $('#logOpen').onclick = e=>{ e.preventDefault(); if(CUR) window.open('/api/tasks/'+CUR+'/log?token='+encodeURIComponent(TOKEN)); };
+  setInterval(()=>{ if(!$('#appView').hidden) refreshState().catch(()=>{}); }, 5000);
+  try{
+    const s = await api('/api/state');
+    if(s.connected && s.session){ applySession(s.session); enterApp(); }
+  }catch(e){}
+}
+function syncLoginMode(){
+  const su=$('#cMode').value==='su';
+  $('#rootPassField').hidden=!su;
+  if(su){
+    if($('#cUser').value.trim()==='root') $('#cUser').value='';
+    $('#cUser').placeholder='非 root 用户名';
+    $('#cPass').placeholder='该用户的 SSH 密码';
+  }else{
+    if(!$('#cUser').value.trim()) $('#cUser').value='root';
+    $('#cUser').placeholder='root';
+    $('#cPass').placeholder='root 密码';
+  }
+}
+function applySession(d){
+  const info=d.info||{};
+  const who=d.become_root?`${d.login_user||d.user||''}@${d.host||''}:${d.port||22}（su root）`
+                        :`${d.user||d.login_user||''}@${d.host||''}:${d.port||22}`;
+  $('#hostText').textContent = `${who} · ${info.hostname||''} · ${info.os||''}`;
+  $('#rsyncVer').textContent = info.rsync || 'rsync';
+}
+async function doConnect(){
+  const btn=$('#btnConnect'); btn.disabled=true; btn.textContent='连接中…';
+  try{
+    const mode=$('#cMode').value;
+    if(mode==='su' && !$('#cRootPass').value){ toast('非 root 登录需要填写 root 密码','err'); return; }
+    const r = await api('/api/connect',{method:'POST',body:JSON.stringify({
+      host:$('#cHost').value.trim(), port:parseInt($('#cPort').value)||22,
+      user:$('#cUser').value.trim(), password:$('#cPass').value,
+      login_mode:mode, root_password:$('#cRootPass').value, trust_new:true})});
+    $('#cResult').hidden=false; $('#cResult').className='result';
+    $('#cResult').innerHTML = `<b>连接成功</b> · ${esc(r.info.hostname)} · ${esc(r.info.os)} · ${esc(r.info.rsync)}<div class="mono">指纹 ${esc(r.fingerprint)}</div>`;
+    applySession({host:$('#cHost').value.trim(), port:parseInt($('#cPort').value)||22,
+                  user:$('#cUser').value.trim(), login_user:$('#cUser').value.trim(),
+                  become_root:mode==='su', login_mode:mode, info:r.info});
+    setTimeout(enterApp, 300);
+  }catch(e){ $('#cResult').hidden=false; $('#cResult').className='result err'; $('#cResult').textContent=e.message; }
+  finally{ btn.disabled=false; btn.textContent='测试连接'; }
+}
+function enterApp(){
+  $('#connectView').hidden=true; $('#appView').hidden=false;
+  refreshState(); connectSSE();
+}
+async function doDisconnect(){
+  try{ await api('/api/disconnect',{method:'POST'}); }catch(e){}
+  if(ES){ES.close();ES=null}
+  location.reload();
+}
+async function refreshState(){
+  const s = await api('/api/state');
+  STATE = s; renderRecovered(s.recovered); renderQueue(s.queue); renderJobs();
+  if(!SEL && s.jobs.length) selectJob(s.jobs[0].id);
+  renderHistory();
+  const running = (s.tasks||[]).find(t=>t.job===SEL);
+  if(running && !CUR){ CUR=running.id; CUR_START=Date.now(); setBusy(true);
+    $('#pgTask').textContent=actionLabel(running.action); $('#logTitle').textContent='运行日志 · '+actionLabel(running.action);
+    $('#pgPct').textContent=(running.pct||0)+'%';
+    $('#pgBar').querySelector('i').style.width=(running.pct||0)+'%';
+    $('#pgBytes').textContent='已传 '+fmtBytes(running.bytes||0);
+    $('#pgSpeed').textContent=running.speed?('速度 '+running.speed):'';
+    $('#pgMsg').textContent=running.stalled?'已长时间没有进度，请检查存储':'（接续显示进行中的任务）'; }
+}
+
+function renderQueue(q){
+  const card=$('#queueCard'), list=$('#queueList');
+  if(!q || !q.length){ card.hidden=true; return; }
+  card.hidden=false;
+  $('#queueHint').textContent=`共 ${q.length} 项，当前任务结束后依次执行`;
+  list.innerHTML='';
+  q.forEach((it,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:10px;font-size:12px';
+    row.innerHTML=`<span class="chip grey">${i+1}</span><b>${esc(it.job_name||it.job)}</b>
+      <span class="muted">${esc(actionLabel(it.action))}</span>
+      <button class="btn" style="margin-left:auto" data-qid="${esc(it.id)}">取消</button>`;
+    row.querySelector('[data-qid]').onclick=async()=>{
+      try{ await api('/api/queue/'+it.id,{method:'DELETE'}); toast('已取消排队','ok'); refreshState(); }
+      catch(e){ toast(e.message,'err'); }
+    };
+    list.appendChild(row);
+  });
+}
+
+function renderRecovered(rec){
+  const b=$('#recoverBanner');
+  if(!rec || !rec.length){ b.hidden=true; return; }
+  b.hidden=false;
+  b.innerHTML='<b>上次运行被中断</b><div style="display:flex;flex-direction:column;gap:6px;flex:1">'+
+    rec.map(r=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span>${esc(r.job_name||r.job)}/${esc(r.action)}（${esc(r.started||'')}）</span>
+      <code class="mono" style="font-size:11px">${esc(r.log||'')}</code>
+      <span class="chip grey">${esc(r.status||'')}${r.monitoring?' · 监控中':''}</span>
+      <button class="btn" data-rop="probe" data-rid="${esc(r.id)}">检查状态</button>
+      <button class="btn" data-rop="monitor" data-rid="${esc(r.id)}">继续监控</button>
+      <button class="btn" data-rop="kill" data-rid="${esc(r.id)}">终止</button>
+    </div>`).join('')+'</div>'+
+    '<span style="width:100%;font-size:11.5px">远端 rsync 可能仍在运行：先“检查状态”，再决定“继续监控”或“终止”。</span>';
+  b.querySelectorAll('[data-rop]').forEach(btn=>{
+    btn.onclick=()=>recoveredOp(btn.dataset.rid, btn.dataset.rop);
+  });
+}
+async function recoveredOp(id, op){
+  try{
+    const r=await api('/api/recovered/'+id,{method:'POST',body:JSON.stringify({op})});
+    if(op==='probe') toast(r.alive?'远端进程仍在运行':'远端进程已结束', r.alive?'':'ok');
+    if(op==='kill') toast('已终止远端进程','ok');
+    if(op==='monitor') toast('已开始监控远端进程','ok');
+    refreshState();
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ---------------- 任务列表 ----------------
+function renderJobs(){
+  const box=$('#jobList'); box.innerHTML='';
+  $('#jobCount').textContent = `任务对 · ${STATE.jobs.length}`;
+  STATE.jobs.forEach(j=>{
+    const d=document.createElement('div');
+    d.className='job'+(SEL===j.id?' on':''); d.dataset.id=j.id;
+    const busy=(STATE.tasks||[]).some(t=>t.job===j.id);
+    d.innerHTML=`<div class="n"><span>${esc(j.name)}</span><span class="chip grey" data-badge>…</span>
+      <button class="btn" data-del title="删除任务对（只删除配置，不删除数据）"
+        style="margin-left:auto;padding:1px 7px;font-size:11px" ${busy?'disabled':''}>删除</button></div>
+      <div class="p">${esc(j.src)} → ${esc(j.dst)}</div>
+      <div class="d" data-dev></div>`;
+    d.onclick=()=>selectJob(j.id);
+    const del=d.querySelector('[data-del]');
+    del.onclick=async e=>{ e.stopPropagation(); await deleteJob(j); };
+    box.appendChild(d);
+  });
+}
+async function deleteJob(j){
+  if(!confirm(`删除任务对“${j.name}”？\n只删除任务对配置，不会删除源/目标目录中的任何数据。`)) return;
+  try{
+    await api('/api/jobs/'+j.id,{method:'DELETE'});
+    if(SEL===j.id) SEL=null;
+    toast('已删除任务对：'+j.name,'ok');
+    await refreshState();
+    if(!SEL && STATE.jobs.length) selectJob(STATE.jobs[0].id);
+    if(!STATE.jobs.length){
+      $('#jobPanel').hidden=true; $('#emptyHint').hidden=false; renderJobs(); renderHistory();
+    }
+  }catch(e){ toast(e.message,'err'); }
+}
+function selectJob(id){
+  SEL=id; renderJobs();
+  const j = STATE.jobs.find(x=>x.id===id); if(!j) return;
+  $('#emptyHint').hidden=true; $('#jobPanel').hidden=false;
+  $('#jName').textContent=j.name;
+  $('#jSrc').textContent=j.src; $('#jDst').textContent=j.dst;
+  $('#jSrcDev').hidden=true; $('#jDstDev').hidden=true; $('#jSwitchHint').hidden=true;
+  $('#logBox').textContent=''; $('#pgPct').textContent='—'; $('#pgBytes').textContent='';
+  $('#pgSpeed').textContent=''; $('#pgElapsed').textContent=''; $('#pgTask').textContent='空闲';
+  $('#pgMsg').textContent=''; $('#pgBar').querySelector('i').style.width='0%';
+  ['stSrcFiles','stDstFiles','stPending','stDeleting','stSrcSize'].forEach(k=>$('#'+k).textContent='—');
+  loadCounts(); probeJobDevices(j); refreshCutover(); renderHistory();
+  const ht=$('#histTitle'); if(ht) ht.textContent='最近运行 · '+j.name;
+}
+async function probeJobDevices(j){
+  try{
+    const [s,d] = await Promise.all([api('/api/probe',{method:'POST',body:JSON.stringify({path:j.src})}),
+                                     api('/api/probe',{method:'POST',body:JSON.stringify({path:j.dst})})]);
+    if(SEL!==j.id) return;
+    if(s.device){ $('#jSrcDev').hidden=false; $('#jSrcDev').textContent='源 '+s.device.split('/').pop()+' · '+(s.mountpoint||''); }
+    if(d.device){ $('#jDstDev').hidden=false; $('#jDstDev').textContent='目标 '+d.device.split('/').pop()+' · '+(d.mountpoint||''); }
+    if(s.mountpoint && s.mountpoint!==s.path){
+      $('#jSwitchHint').hidden=false; $('#jSwitchHint').textContent='切换按挂载点 '+s.mountpoint;
+    }
+    const badge = $(`.job[data-id="${j.id}"] [data-badge]`);
+    if(badge){ badge.textContent = s.mountpoint===s.path ? '挂载点' : '子目录'; badge.className='chip '+(s.mountpoint===s.path?'info':'warn'); }
+    const devline = $(`.job[data-id="${j.id}"] [data-dev]`);
+    if(devline) devline.textContent = (s.device||'').split('/').pop() + ' → ' + (d.device||'').split('/').pop();
+  }catch(e){}
+}
+async function loadCounts(){
+  if(!SEL) return;
+  try{
+    const c = await api('/api/jobs/'+SEL+'/counts');
+    $('#stSrcFiles').textContent=fmtNum(c.src.files);
+    $('#stDstFiles').textContent=fmtNum(c.dst.files);
+    $('#stSrcSize').innerHTML=(c.src.bytes/1024**3).toFixed(2)+'<small>GiB</small>';
+    if(c.dst_avail!==undefined){
+      $('#stAvail').innerHTML=(c.dst_avail/1024**3).toFixed(2)+'<small>GiB</small>';
+      const cap=$('#capLine'); cap.hidden=false;
+      cap.className='cap '+(c.enough_full?'ok':'bad');
+      const empty=(c.dst.files===0);
+      const need=empty?c.need_full:c.need_incr;
+      const ok=empty?c.enough_full:c.enough_incr;
+      cap.innerHTML='<b>空间</b><span>目标可用 '+fmtBytes(c.dst_avail)+'</span>'+
+        (empty?'<span>全量需 '+fmtBytes(c.need_full)+'（源 '+fmtBytes(c.src.bytes)+' + 10%）</span>':
+               (c.src.bytes>c.dst.bytes?
+                 '<span>增量需 '+fmtBytes(c.need_incr)+'（待传 '+fmtBytes(c.src.bytes-c.dst.bytes)+' × 1.1）</span>':
+                 '<span>增量需 '+fmtBytes(c.need_incr)+'（已同步，预留 5%）</span>'))+
+        (ok?'<span class="chip ok" style="margin-left:auto">空间充足</span>':
+            '<span class="chip err" style="margin-left:auto">空间不足</span>');
+    }
+  }catch(e){}
+}
+function renderHistory(){
+  const b=$('#histBody'); b.innerHTML='';
+  const items=(SEL && STATE.histories && STATE.histories[SEL]) || [];
+  items.slice().reverse().forEach(h=>{
+    const tr=document.createElement('tr');
+    const cls = h.status==='done'?'ok':(h.status==='failed'?'err':'warn');
+    tr.innerHTML=`<td class="mono">${esc((h.time||'').slice(11,16))}</td>
+      <td>${esc(actionLabel(h.action))}</td><td><span class="chip ${cls}" style="height:18px">${h.status==='done'?'完成':(h.status==='failed'?'失败':h.status)}</span></td>
+      <td>${h.elapsed||0}s</td><td class="muted">${esc(h.message||'')}</td>`;
+    b.appendChild(tr);
+  });
+}
+
+// ---------------- 任务对弹窗 ----------------
+function openJobModal(){
+  $('#mjName').value=''; $('#mjSrc').value=''; $('#mjDst').value='';
+  $('#probeSrc').hidden=true; $('#probeDst').hidden=true;
+  $('#jobModal').hidden=false;
+}
+async function probeInto(inputSel, boxSel){
+  const p=$(inputSel).value.trim(); if(!p.startsWith('/')) return;
+  const box=$(boxSel); box.hidden=false;
+  box.querySelector('.chips').innerHTML='<span class="chip grey">探测中…</span>';
+  try{
+    const r=await api('/api/probe',{method:'POST',body:JSON.stringify({path:p})});
+    if(!r.exists){ box.querySelector('.chips').innerHTML='<span class="chip err">目录不存在</span>'; box.querySelector('.line').textContent=''; return; }
+    const chips=[`<span class="chip info">设备 ${esc((r.device||'').split('/').pop())}</span>`,
+      `<span class="chip info">${esc(r.fstype||'')}</span>`];
+    if(r.is_mount) chips.push('<span class="chip ok">本身是挂载点</span>');
+    else chips.push(`<span class="chip warn">属于挂载点 ${esc(r.mountpoint||'')}</span>`);
+    chips.push(`<span class="chip ok">可用 ${fmtBytes(r.avail)}</span>`);
+    box.querySelector('.chips').innerHTML=chips.join('');
+    box.querySelector('.line').textContent = r.is_mount ? '' :
+      `该目录不是挂载点，切换将按挂载点 ${r.mountpoint} 执行；同一挂载点下的任务对会合并处理。`;
+    box.classList.toggle('ok', !!r.is_mount);
+  }catch(e){ box.querySelector('.chips').innerHTML='<span class="chip err">'+esc(e.message)+'</span>'; }
+}
+async function saveJob(){
+  const src=$('#mjSrc').value.trim(), dst=$('#mjDst').value.trim();
+  if(!src||!dst){ toast('源/目标目录必填','err'); return; }
+  try{
+    const r=await api('/api/jobs',{method:'POST',body:JSON.stringify({name:$('#mjName').value.trim(),src,dst})});
+    $('#jobModal').hidden=true; await refreshState(); selectJob(r.job.id);
+    toast('已保存，开始检查','ok'); onAction('check');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ---------------- 动作 ----------------
+function setBusy(busy){
+  BUSY=busy; applyActionState();
+  $('#btnCancel').hidden=!busy;
+}
+function applyActionState(){
+  $$('#actionBar [data-act]').forEach(b=>{
+    const act=b.dataset.act;
+    b.disabled = BUSY || (CUTOVER && act!=='rollback');
+  });
+  const h=$('#cutoverHint'); if(h) h.hidden=!CUTOVER;
+}
+async function refreshCutover(){
+  if(!SEL){ CUTOVER=false; applyActionState(); return; }
+  try{
+    const r=await api('/api/jobs/'+SEL+'/cutover');
+    CUTOVER=!!r.cutover;
+  }catch(e){}
+  applyActionState();
+}
+async function onAction(act){
+  if(!SEL) return;
+  if(act==='cutover'){ return previewCutover(); }
+  if(act==='rollback'){ $('#rbConfirm').value=''; $('#btnDoRollback').disabled=true; $('#rbModal').hidden=false; return; }
+  const payload={job_id:SEL, action:act};
+  const queued = $('#qMode') && $('#qMode').checked && ['full','incr'].includes(act);
+  if(queued) payload.queue = true;
+  if(act==='incr' && !confirm('增量会删除目标端多余文件，使目标与源完全一致，确认继续？')) return;
+  try{
+    const r=await api('/api/actions',{method:'POST',body:JSON.stringify(payload)});
+    if(r.queued){ toast('已加入队列，第 '+r.position+' 位','ok'); return; }
+    CUR=r.task_id; CUR_START=Date.now(); setBusy(true);
+    $('#logBox').textContent=''; $('#logTitle').textContent='运行日志 · '+actionLabel(act);
+    $('#logOpen').hidden=true; $('#pgTask').textContent=actionLabel(act);
+    $('#pgBar').classList.remove('ok');
+    if(POLL) clearInterval(POLL);
+    POLL=setInterval(()=>{ if(!$('#btnCancel').hidden) $('#pgElapsed').textContent='用时 '+Math.floor((Date.now()-CUR_START)/1000)+'s'; },1000);
+  }catch(e){ toast(e.message,'err'); }
+}
+async function cancelTask(){
+  if(!CUR) return;
+  try{ await api('/api/tasks/'+CUR+'/cancel',{method:'POST'}); toast('已发送取消'); }catch(e){ toast(e.message,'err'); }
+}
+
+// ---------------- 切换 ----------------
+let CUTDATA=null;
+async function previewCutover(){
+  if(PREVIEW_TASK) return;
+  const btn=$$('#actionBar [data-act="cutover"]')[0]; btn.disabled=true; btn.textContent='预检中…';
+  try{
+    const r=await api('/api/actions',{method:'POST',body:JSON.stringify({job_id:SEL,action:'cutover_preview'})});
+    PREVIEW_TASK=r.task_id; CUR=r.task_id; CUR_START=Date.now();
+    $('#logBox').textContent=''; $('#logTitle').textContent='运行日志 · 切换预检';
+    $('#logOpen').hidden=true; $('#pgTask').textContent='切换预检';
+    $('#pgPct').textContent='—'; $('#pgBytes').textContent=''; $('#pgSpeed').textContent='';
+    $('#pgMsg').textContent='正在检查挂载、差异和 fstab，请稍候…';
+    $('#pgBar').querySelector('i').style.width='0%';
+    setBusy(true); $('#btnCancel').hidden=true;
+  }catch(e){
+    btn.disabled=false; btn.textContent='切换';
+    toast(e.message,'err');
+  }
+}
+function renderCut(r){
+  const j=STATE.jobs.find(x=>x.id===SEL);
+  $('#cutTitle').textContent='目录切换 · '+(j?j.name:'');
+  const rows=[];
+  rows.push(['源设备', esc(r.src.device||'')+' ('+esc(r.src.fstype||'')+')']);
+  rows.push(['目标设备', esc(r.dst.device||'')+' ('+esc(r.dst.fstype||'')+')']);
+  rows.push(['切换单位', '<span class="mono">'+esc(r.switch.src_mount)+'</span>'+(r.switch.src_mount!==j.src?'（源目录属于该挂载点）':'')]);
+  rows.push(['目标落后', '<span class="mono">'+r.verify.pending+'</span>']);
+  rows.push(['目标多余', '<span class="mono">'+r.verify.deleting+'</span>']);
+  rows.push(['可切换', r.switch.ok?'<span class="chip ok">是</span>':'<span class="chip err">'+esc(r.switch.blockers.join('；'))+'</span>']);
+  $('#cutPre').querySelector('tbody').innerHTML=rows.map(x=>`<tr><th style="width:120px;text-align:left">${x[0]}</th><td>${x[1]}</td></tr>`).join('');
+  const del=r.verify.deleting_sample||[];
+  $('#cutDelTitle').textContent='目标端多余文件（共 '+r.verify.deleting+' 个）';
+  $('#cutDel').innerHTML = del.length ? del.map(l=>esc(l)).join('<br>') : '<span class="muted">无</span>';
+  $('#cutFstab').innerHTML = `<span class="h">--- /etc/fstab</span>\n<span class="h">+++ 候选</span>\n`+
+    (r.fstab_current?`<span class="m">-${esc(r.fstab_current)}</span>\n`:'<span class="h">（当前无该挂载点条目）</span>\n')+
+    `<span class="p">+${esc(r.fstab_proposed)}</span>`;
+  $('#cutWarn').innerHTML=`<b>注意：</b>切换会卸载 <span class="mono">${esc(r.switch.src_mount)}</span> 与
+    <span class="mono">${esc(r.switch.dst_mount)}</span>，把目标设备挂到原路径，并更新 fstab。任一步失败会自动回滚挂载。`;
+  const needDel=r.verify.deleting>0;
+  $('#cutDelField').hidden=!needDel;
+  $('#cutDelLabel').textContent='第 2 步：输入 DELETE 确认删除 '+r.verify.deleting+' 个文件';
+  $('#cutConfirm').value=''; $('#cutDelete').value='';
+  $('#btnDoCutover').disabled=!r.switch.ok;
+  $('#btnDoCutover').onclick=()=>doCutover();
+  checkCutInputs();
+}
+function checkCutInputs(){
+  if(!CUTDATA) return;
+  const ok = $('#cutConfirm').value.trim()==='CUTOVER' && CUTDATA.switch.ok &&
+    (CUTDATA.verify.deleting===0 || $('#cutDelete').value.trim()==='DELETE');
+  $('#btnDoCutover').disabled=!ok;
+}
+async function doCutover(){
+  if(!CUTDATA) return;
+  $('#cutModal').hidden=true;
+  try{
+    const r=await api('/api/actions',{method:'POST',body:JSON.stringify({
+      job_id:SEL, action:'cutover', confirm:'CUTOVER', confirm_delete:$('#cutDelete').value.trim()})});
+    CUR=r.task_id; CUR_START=Date.now(); setBusy(true);
+    $('#logBox').textContent=''; $('#logTitle').textContent='运行日志 · '+actionLabel('cutover'); $('#pgTask').textContent='切换中';
+  }catch(e){ toast(e.message,'err'); }
+}
+async function doRollback(){
+  $('#rbModal').hidden=true;
+  try{
+    const r=await api('/api/actions',{method:'POST',body:JSON.stringify({job_id:SEL,action:'rollback',confirm:'ROLLBACK'})});
+    CUR=r.task_id; CUR_START=Date.now(); setBusy(true);
+    $('#logBox').textContent=''; $('#logTitle').textContent='运行日志 · '+actionLabel('rollback'); $('#pgTask').textContent='回滚中';
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ---------------- SSE ----------------
+function connectSSE(){
+  if(ES) ES.close();
+  ES = new EventSource('/api/events?token='+encodeURIComponent(TOKEN));
+  ES.onmessage = ev=>{ try{ handleEvent(JSON.parse(ev.data)) }catch(e){} };
+}
+function handleEvent(ev){
+  const isMine = !CUR || ev.task===CUR;
+  if(ev.type==='log' && isMine){
+    const box=$('#logBox'); const line=ev.line;
+    const span=document.createElement('span');
+    if(/\[FAIL\]|失败|异常|错误|不足/.test(line)) span.className='e';
+    else if(/\[PASS\]|完成|成功/.test(line)) span.className='ok';
+    else if(/\[WARN\]|注意/.test(line)) span.className='w';
+    else if(/^\[/.test(line)) span.className='i';
+    span.textContent=line+'\n'; box.appendChild(span); box.scrollTop=box.scrollHeight;
+    if(box.childNodes.length>800) box.removeChild(box.firstChild);
+    $('#logOpen').hidden=false;
+  }
+  if(ev.type==='progress' && isMine){
+    const pct=Math.max(0,Math.min(100,ev.pct||0));
+    $('#pgPct').textContent=pct+'%';
+    $('#pgBar').querySelector('i').style.width=pct+'%';
+    $('#pgBytes').textContent='已传 '+fmtBytes(ev.bytes);
+    $('#pgSpeed').textContent=ev.speed?('速度 '+ev.speed):'';
+  }
+  if(ev.type==='stalled' && (ev.job===SEL || isMine)){
+    $('#pgMsg').textContent='已 '+(Math.floor((ev.seconds||0)/60))+' 分钟没有进度';
+    toast('任务长时间没有进度，请检查源/目标存储','err');
+  }
+  if(ev.type==='recovered'){
+    toast(ev.message||'远端任务状态更新', ev.status==='finished'?'ok':'');
+    refreshState();
+  }
+  if(ev.type==='done' && ev.action==='cutover_preview'){
+    const btn=$$('#actionBar [data-act="cutover"]')[0];
+    if(btn){ btn.textContent='切换'; btn.disabled=false; }
+    PREVIEW_TASK=null; CUR=null; setBusy(false);
+    if(ev.status==='done' && ev.result){
+      CUTDATA=ev.result; renderCut(ev.result);
+      $('#cutModal').hidden=false;
+      toast('预检完成，请确认切换','ok');
+    }else{
+      toast('预检失败：'+(ev.message||''),'err');
+    }
+    refreshState();
+    return;
+  }
+  if(ev.type==='done'){
+    if(isMine){
+      setBusy(false); if(POLL){clearInterval(POLL);POLL=null}
+      $('#pgPct').textContent='100%'; $('#pgBar').querySelector('i').style.width='100%';
+      $('#pgBar').classList.add('ok');
+      $('#pgMsg').textContent=ev.message||'';
+      $('#pgElapsed').textContent='用时 '+(ev.elapsed||0)+'s';
+      if(ev.result){
+        if(ev.result.pending!==undefined) $('#stPending').textContent=fmtNum(ev.result.pending);
+        if(ev.result.deleting!==undefined) $('#stDeleting').textContent=fmtNum(ev.result.deleting);
+      }
+      toast((ev.status==='done'?'完成：':(ev.status==='cancelled'?'已取消：':'失败：'))+(ev.message||''),
+        ev.status==='done'?'ok':(ev.status==='cancelled'?'': 'err'));
+      refreshState(); refreshCutover();
+    }
+    if(ev.job===SEL || isMine){
+      setTimeout(loadCounts, 300);
+      setTimeout(loadCounts, 2000);   // 给文件系统一点时间，再刷一次
+    }
+  }
+}
+
+
+boot();
+</script>
+</body>
+</html>

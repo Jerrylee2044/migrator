@@ -1,0 +1,16 @@
+[Unit]
+Description=Migration Console (rsync migration web tool)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/migrator
+Environment=PORT=8766
+Environment=NO_BROWSER=1
+ExecStart=/opt/migrator/.venv/bin/python /opt/migrator/run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

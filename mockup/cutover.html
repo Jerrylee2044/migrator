@@ -1,0 +1,94 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>迁移控制台 · 切换确认</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mask{position:absolute;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center}
+.modal{width:780px;max-height:88vh;overflow:auto;background:#fff;border-radius:12px;
+  box-shadow:0 24px 64px rgba(0,0,0,.35);border:1px solid var(--bd)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.mh h3{margin:0;font-size:15px;font-weight:650}
+.mh .x{margin-left:auto;color:var(--mu);font-size:16px;cursor:pointer}
+.mb{padding:16px 18px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.step{flex:1;border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:11.5px;color:var(--mu);background:#fafbfc}
+.step b{display:block;color:var(--tx);font-size:12px;margin-bottom:1px}
+.step.on{border-color:#a5c9ff;background:var(--pri-soft)}
+.step.on b{color:var(--pri)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid var(--bd);padding:7px 9px;text-align:left}
+th{background:#f2f6fa;color:#3d444d;font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sec{font-size:12px;font-weight:650;margin:16px 0 7px}
+.warn{margin:14px 0;padding:10px 12px;border-radius:8px;background:var(--warn-soft);
+  border:1px solid #eac54f;font-size:12px;color:#6b5200}
+.warn b{color:#7d4e00}
+pre.diff{margin:0;background:var(--log-bg);color:#c9d1d9;border-radius:8px;padding:10px 12px;
+  font:11px/1.6 "JetBrains Mono",Consolas,monospace;overflow:auto}
+pre.diff .m{color:#ff7b72} pre.diff .p{color:#3fb950} pre.diff .h{color:#8b949e}
+.del{background:#fff;border:1px solid var(--bd);border-radius:8px;max-height:118px;overflow:hidden}
+.del div{font:11px/1.7 Consolas,monospace;padding:0 12px;color:#7a2e2e}
+.del div:first-child{padding-top:8px}.del div:last-child{padding-bottom:8px}
+.cf{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}
+.cf label{display:block;font-size:12px;color:var(--mu);margin-bottom:6px}
+.cf input{max-width:280px}
+.mf{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--bd);background:#fafbfc}
+.mf .hint{font-size:11.5px;color:var(--mu);margin-right:auto}
+</style></head><body>
+<iframe src="main.html"></iframe>
+<div class="mask">
+  <div class="modal">
+    <div class="mh"><span class="chip warn">切换</span><h3>目录切换 · app_data</h3><span class="x">×</span></div>
+    <div class="mb">
+      <div class="steps">
+        <div class="step on"><b>① 预检</b>门禁 / 写入方 / 差异预演</div>
+        <div class="step"><b>② 最终同步</b>镜像删除</div>
+        <div class="step"><b>③ 卸载与挂载</b>目标 LV 接管</div>
+        <div class="step"><b>④ fstab</b>更新并校验</div>
+      </div>
+
+      <div class="sec">预检结果</div>
+      <table>
+        <tr><th>任务</th><th style="width:110px">目标落后</th><th style="width:110px">目标多余</th><th style="width:90px">结果</th></tr>
+        <tr><td>1-edr</td><td class="n">0</td><td class="n">15</td><td><span class="chip ok" style="height:19px">可切换</span></td></tr>
+        <tr><td>源 / 目标 LV</td><td colspan="2" class="muted">vg_data_app_data-lv_app_data → vg_data_app_data_hw-lv_app_data_hw</td><td><span class="chip ok" style="height:19px">匹配</span></td></tr>
+        <tr><td>写入方</td><td colspan="2" class="muted">fuser -m /app_data 无占用</td><td><span class="chip ok" style="height:19px">无</span></td></tr>
+      </table>
+
+      <div class="sec">目标端多余文件（共 15 个，执行时会删除）</div>
+      <div class="del">
+        <div>*deleting   backup/2026-11-28/edr-00012.dat</div>
+        <div>*deleting   backup/2026-11-29/edr-00044.dat</div>
+        <div>*deleting   backup/edr-incr-20261130.bak</div>
+        <div>*deleting   backup/old/edr-full-20261115.bak</div>
+        <div style="color:#8c959f">… 其余 11 条见清单文件 $LOG/precutover-20261211-180412/verify-1-edr.txt</div>
+      </div>
+
+      <div class="sec">fstab 变更预览</div>
+      <pre class="diff"><span class="h">--- /etc/fstab</span>
+<span class="h">+++ /etc/fstab (候选)</span>
+<span class="m">-/dev/mapper/vg_data_app_data-lv_app_data      /app_data  xfs  defaults 0 0</span>
+<span class="p">+/dev/mapper/vg_data_app_data_hw-lv_app_data_hw /app_data xfs  defaults 0 0</span></pre>
+
+      <div class="warn"><b>注意：</b>切换会卸载 <span class="mono">/app_data</span> 与 <span class="mono">/mnt/app_data</span>，
+        把目标 LV 挂到原路径，并更新 fstab。任一步失败会自动回滚挂载；切换期间请确认业务已停止写入。</div>
+
+      <div class="cf">
+        <label>确认执行请选择下表中的内容输入</label>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="text" placeholder="输入 CUTOVER">
+          <span class="chip info">第 1 步</span>
+          <input type="text" placeholder="输入 DELETE（删除 15 个文件）" disabled style="opacity:.55">
+          <span class="chip" style="background:#eef1f4;color:#656d76">第 2 步</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--mu);margin-top:7px">两步都通过后，脚本才会执行最终同步与卸载/挂载。</div>
+      </div>
+    </div>
+    <div class="mf">
+      <span class="hint">严格校验要求：最终同步后“落后 0、多余 0”才会继续</span>
+      <button class="btn">取消</button>
+      <button class="btn danger">执行切换</button>
+    </div>
+  </div>
+</div>
+</body></html>
